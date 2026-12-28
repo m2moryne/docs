@@ -1427,15 +1427,6 @@ function PageNav({ index }: { index: number }) {
   )
 }
 
-function Footer() {
-  return (
-          <div className="mt-20 max-w-3xl border-t border-taupe/50 pt-8 text-sm text-muted">
-            Something unclear or missing? <Ext href={`${REPO}/issues`}>Open an issue</Ext> or{' '}
-            <Link to="/contact" className="underline underline-offset-4">contact us</Link>. Source:{' '}
-            <Ext href={REPO}>github.com/m2moryne/Oryne</Ext>. All packages are MIT licensed.
-          </div>
-  )
-}
 
 export default function Docs() {
   const { page = 'introduction' } = useParams()
@@ -1521,7 +1512,6 @@ export default function Docs() {
             {pages[page]()}
           </div>
           <PageNav index={index} />
-          <Footer />
         </article>
       </Container>
     </div>

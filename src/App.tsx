@@ -1,6 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
-import { Footer } from './components/Footer'
 import { Header } from './components/Header'
+import { OryneAI } from './components/OryneAI'
 import { ScrollManager } from './components/ScrollManager'
 import Docs from './pages/Docs'
 
@@ -24,7 +24,7 @@ export default function App() {
           <Route path="/:page" element={<Docs />} />
         </Routes>
       </main>
-      <Footer />
+      <OryneAI />
     </>
   )
 }
