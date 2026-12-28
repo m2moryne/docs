@@ -1,0 +1,354 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope/index.css";
+
+/*
+ * The Oryne palette is deliberately closed. Light surfaces are pure white:
+ * "cream" is kept as a name (it is the light ground and the light text on dark
+ * sections) but resolves to white.
+ */
+@theme {
+  --color-*: initial;
+  --color-charcoal: #202020;
+  --color-cream: #ffffff;
+  --color-burgundy: #6e1f2a;
+  --color-purple: #43305a;
+  --color-taupe: #b8aea1;
+  --color-white: #ffffff;
+  /* Used for one thing only: the developer console's switch when live mode is on. */
+  --color-green: #1f7a4d;
+  /* Fixed in both themes: the darkest surface, and the light text that sits on it. */
+  --color-ink: #141414;
+  --color-paper: #ffffff;
+  /* Shared with the company site (oryne.org): its two dark sections and its orange call to action. */
+  --color-plum: #3b2352;
+  --color-navy: #0f1b30;
+  --color-orange: #fc771f;
+  --color-orange-deep: #e3600b;
+  /* Stellar's own yellow: used where the product is about the network. */
+  --color-stellar: #fdda24;
+
+  --font-sans: "Manrope Variable", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "DM Serif Display", Georgia, "Times New Roman", serif;
+
+  --ease-quiet: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/*
+ * Tone-aware colours. Each section sets a tone (see below); these utilities
+ * (text-muted, border-line, bg-accent, bg-surface…) then resolve against it,
+ * so the same component works on any background.
+ */
+@theme inline {
+  /* Code blocks: a soft warm grey on light pages, near-black in the dark theme. */
+  --color-code: var(--code-bg);
+  --color-code-fg: var(--code-fg);
+  --color-code-string: var(--code-string);
+  --color-muted: var(--tone-muted);
+  --color-line: var(--tone-line);
+  --color-accent: var(--tone-accent);
+  --color-surface: var(--tone-bg);
+}
+
+@layer base {
+  :root {
+    /* Space the fixed navigation bar takes at the top. */
+    --nav-h: 4.5rem;
+    --code-bg: #f6f4f0;
+    --code-fg: #202020;
+    --code-string: #6e1f2a;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  [id] {
+    scroll-margin-top: var(--nav-h);
+  }
+
+  ::selection {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--tone-accent);
+    outline-offset: 4px;
+  }
+}
+
+/*
+ * Dark theme, used by the developer console. It re-points the palette rather
+ * than restyling components: "charcoal" becomes the light text colour, "cream"
+ * the page, "white" the card surface, and the accents lighten so they still
+ * read on a dark ground. Everything built from those names follows.
+ */
+.theme-dark {
+  color-scheme: dark;
+  --color-charcoal: #f5f0e8;
+  --color-cream: #141414;
+  --color-white: #202020;
+  --color-taupe: #6f6961;
+  --color-burgundy: #d97f8c;
+  --color-purple: #b7a0d8;
+  --color-green: #4fbf86;
+  --code-bg: #141414;
+  --code-fg: #f5f0e8;
+  --code-string: #e3a6ae;
+}
+
+/* Section tones */
+body,
+.tone-cream,
+.tone-white {
+  color: var(--color-charcoal);
+  --tone-muted: color-mix(in srgb, var(--color-charcoal) 72%, transparent);
+  --tone-line: var(--color-taupe);
+  --tone-accent: var(--color-orange-deep);
+}
+
+.tone-charcoal,
+.tone-purple,
+.tone-burgundy,
+.tone-plum,
+.tone-navy {
+  color: var(--color-cream);
+  --tone-muted: color-mix(in srgb, var(--color-cream) 74%, transparent);
+  --tone-line: color-mix(in srgb, var(--color-cream) 28%, transparent);
+  --tone-accent: var(--color-orange);
+}
+
+body,
+.tone-cream {
+  --tone-bg: var(--color-cream);
+}
+.tone-white {
+  --tone-bg: var(--color-white);
+}
+.tone-charcoal {
+  --tone-bg: var(--color-charcoal);
+}
+.tone-purple {
+  --tone-bg: var(--color-purple);
+}
+.tone-burgundy {
+  --tone-bg: var(--color-burgundy);
+}
+.tone-plum {
+  --tone-bg: var(--color-plum);
+}
+.tone-stellar {
+  --tone-bg: var(--color-stellar);
+  color: var(--color-ink);
+  --tone-muted: color-mix(in srgb, var(--color-ink) 72%, transparent);
+  --tone-line: color-mix(in srgb, var(--color-ink) 28%, transparent);
+  --tone-accent: var(--color-ink);
+}
+.tone-navy {
+  --tone-bg: var(--color-navy);
+}
+
+body,
+.tone-cream,
+.tone-white,
+.tone-charcoal,
+.tone-purple,
+.tone-burgundy,
+.tone-plum,
+.tone-navy,
+.tone-stellar {
+  background-color: var(--tone-bg);
+}
+
+/* Type scale */
+@utility type-display {
+  font-size: clamp(2.75rem, 7vw, 6.25rem);
+  line-height: 0.98;
+  letter-spacing: -0.05em;
+  font-weight: 600;
+}
+
+@utility type-statement {
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+
+@utility type-lede {
+  font-size: clamp(1rem, 1.2vw, 1.125rem);
+  line-height: 1.6;
+  letter-spacing: -0.005em;
+}
+
+@utility type-label {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  letter-spacing: 0.22em;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+/* Scroll reveal: content stays fully visible when motion is reduced. */
+.reveal {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 900ms var(--ease-quiet),
+    transform 900ms var(--ease-quiet);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Hero headline: the rotating word lifts out, the next one rises in. */
+.swap {
+  display: inline-block;
+  animation: swap-in 420ms var(--ease-quiet) backwards;
+  transition:
+    opacity 320ms var(--ease-quiet),
+    transform 320ms var(--ease-quiet);
+}
+
+.swap.is-leaving {
+  opacity: 0;
+  transform: translateY(-0.16em);
+}
+
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.16em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .swap {
+    animation: none;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* The system loader: two orbiting dots in the brand blue and orange (components/Loader.tsx,
+   and inline in index.html for the moment before the app starts). */
+.loader {
+  --loader-1: #0576fe;
+  --loader-2: #fc771f;
+  --loader-size: 1px;
+  position: relative;
+  display: block;
+  transform: rotateZ(45deg);
+  perspective: calc(1000 * var(--loader-size));
+  border-radius: 50%;
+  width: calc(48 * var(--loader-size));
+  height: calc(48 * var(--loader-size));
+  color: var(--loader-1);
+}
+.loader::before,
+.loader::after {
+  content: '';
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: inherit;
+  height: inherit;
+  border-radius: 50%;
+  transform: rotateX(70deg);
+  animation: 1s oryne-loader-orbit linear infinite;
+}
+.loader::after {
+  color: var(--loader-2);
+  transform: rotateY(70deg);
+  animation-delay: 0.4s;
+}
+@keyframes oryne-loader-orbit {
+  0%, 100% { box-shadow: 0.2em 0 0 0 currentcolor; }
+  12% { box-shadow: 0.2em 0.2em 0 0 currentcolor; }
+  25% { box-shadow: 0 0.2em 0 0 currentcolor; }
+  37% { box-shadow: -0.2em 0.2em 0 0 currentcolor; }
+  50% { box-shadow: -0.2em 0 0 0 currentcolor; }
+  62% { box-shadow: -0.2em -0.2em 0 0 currentcolor; }
+  75% { box-shadow: 0 -0.2em 0 0 currentcolor; }
+  87% { box-shadow: 0.2em -0.2em 0 0 currentcolor; }
+}
+
+/* The pricing calculator's slider: a thin track, filled up to the thumb (--fill). */
+.price-slider {
+  appearance: none;
+  height: 1.5rem;
+  background: transparent;
+  cursor: pointer;
+}
+.price-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-charcoal) var(--fill), var(--tone-line) var(--fill));
+}
+.price-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--tone-line);
+}
+.price-slider::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-charcoal);
+}
+.price-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border-radius: 50%;
+  background: var(--tone-bg, #fff);
+  border: 2px solid var(--color-charcoal);
+  transition: transform 120ms ease;
+}
+.price-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--tone-bg, #fff);
+  border: 2px solid var(--color-charcoal);
+}
+.price-slider:active::-webkit-slider-thumb { transform: scale(1.1); }
+.price-slider:focus-visible { outline: none; }
+.price-slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-charcoal) 20%, transparent); }
+.price-slider:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-charcoal) 20%, transparent); }
+
+/* OryneAI's panel slides in from the right edge. */
+.oryne-ai-panel { animation: oryne-ai-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.oryne-ai-backdrop { animation: oryne-ai-fade 220ms ease; }
+@keyframes oryne-ai-fade { from { opacity: 0; } }
+@keyframes oryne-ai-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oryne-ai-panel, .oryne-ai-backdrop { animation: none; }
+}
