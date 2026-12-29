@@ -66,10 +66,19 @@ export const docsNav: Array<{ title: string; items: DocsNavItem[] }> = [
     title: 'Reference',
     items: [
       { id: 'mandates', label: 'Mandates' },
+      { id: 'api', label: 'API reference' },
       { id: 'refusals', label: 'Refusal reasons' },
       { id: 'protocol', label: 'Payment protocol' },
       { id: 'environment', label: 'Environment variables' },
       { id: 'troubleshooting', label: 'Troubleshooting' },
+    ],
+  },
+  {
+    title: 'Resources',
+    items: [
+      { id: 'examples', label: 'Examples and templates' },
+      { id: 'changelog', label: 'Changelog' },
+      { id: 'support', label: 'Support and security' },
     ],
   },
 ]

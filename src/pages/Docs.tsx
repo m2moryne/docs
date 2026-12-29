@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, Link2 } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Link2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link as RouterLink, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { CodeBlock } from '../components/CodeBlock'
@@ -1312,6 +1312,360 @@ $result = $paywall->handle('0.05', $request->fullUrl(), $request->header('X-PAYM
           />
     </>
   ),
+  api: () => (
+    <>
+      <Anchor id="api" level={2} page>
+        API reference
+      </Anchor>
+      <P>
+        The HTTP API behind the dashboard, the SDKs and the MCP server. Everything is JSON. You rarely need it directly: the
+        SDKs wrap it. It helps when you build in another language, run tests, or want to know what the dashboard does.
+      </P>
+
+      <Anchor id="api-basics" level={3}>
+        Base URLs and errors
+      </Anchor>
+      <Table
+        head={['Network', 'Base URL']}
+        rows={[
+          ['Testnet (Test mode)', <C key="t">https://testnet-apiv1.oryne.org</C>],
+          ['Mainnet (Live mode, invite only)', <C key="m">https://apiv1.oryne.org</C>],
+        ]}
+      />
+      <P>
+        Each network has its own accounts, wallets and data. An error is an HTTP status with a body like{' '}
+        <C>{'{ "error": "At most 1000 per request" }'}</C>. <C>GET /v1/info</C> describes the network you are talking to: the
+        token, the facilitator address, which sign-in methods are on, and the commit that is running.
+      </P>
+
+      <Anchor id="api-auth" level={3}>
+        Who is calling
+      </Anchor>
+      <Table
+        head={['Kind', 'How', 'For']}
+        rows={[
+          ['Public', 'Nothing', 'Info, the service directory, the x402 facilitator, community reading'],
+          [
+            'Owner session',
+            <>
+              <C>Authorization: Bearer &lt;session token&gt;</C>
+            </>,
+            'The dashboard: wallets, agents, money, keys, webhooks. The token comes from signing in; it lasts seven days.',
+          ],
+          [
+            'API key',
+            <>
+              <C>Authorization: Bearer oryne_…</C>
+            </>,
+            <>
+              Read-only access for your own tools. Each key has permissions: <C>wallets:read</C>, <C>payments:read</C>,{' '}
+              <C>approvals:read</C>, <C>logs:read</C>. Keys are made in the developer console and belong to one network.
+            </>,
+          ],
+          [
+            'Agent',
+            <>
+              <C>X-Oryne-Agent: &lt;public key&gt;.&lt;unix seconds&gt;.&lt;signature&gt;</C>
+            </>,
+            <>
+              An agent signs each request with its own key (<C>oryne-agent\n METHOD \n path \n timestamp</C>). The SDKs do this
+              for you. The secret never reaches the API.
+            </>,
+          ],
+        ]}
+      />
+
+      <Anchor id="api-signin" level={3}>
+        Sign-in
+      </Anchor>
+      <Table
+        head={['Endpoint', 'What it does']}
+        rows={[
+          [<C key="a">GET /v1/auth/oauth/google|github/start?next=</C>, 'Starts Google or GitHub sign-in and redirects there. After it, the browser returns with the session in the URL fragment.'],
+          [<C key="b">POST /v1/auth/email/start</C>, <>Sends a sign-in code to <C>{'{ email }'}</C>.</>],
+          [<C key="c">POST /v1/auth/email/verify</C>, <>Takes <C>{'{ email, code }'}</C> and returns a session.</>],
+          [<C key="d">POST /v1/auth/challenge, /verify</C>, 'Sign in by signing a message with a Stellar account (SEP-53, as wallets such as Varial support).'],
+        ]}
+      />
+
+      <Anchor id="api-wallets" level={3}>
+        Wallets and agents (owner)
+      </Anchor>
+      <Table
+        head={['Endpoint', 'What it does']}
+        rows={[
+          [<C key="a">GET /v1/me</C>, 'Who you are, your wallet and your agents.'],
+          [<C key="b">POST /v1/wallets</C>, 'Creates a wallet contract. On Test mode it starts with 100 test USDC.'],
+          [<C key="c">GET /v1/wallets/:id</C>, 'A wallet: balance, agents, mandates.'],
+          [<C key="d">POST /v1/wallets/:id/agents</C>, 'Adds an agent with a mandate: per-payment cap, budget, payees, expiry.'],
+          [<C key="e">PATCH /v1/wallets/:id/agents/:key</C>, 'Changes an agent’s limits.'],
+          [<C key="f">POST /v1/wallets/:id/agents/:key/pause</C>, 'Pauses or resumes an agent.'],
+          [<C key="g">POST /v1/wallets/:id/agents/:key/replace</C>, 'Gives an agent a new key.'],
+          [<C key="h">DELETE /v1/wallets/:id/agents/:key</C>, 'Removes an agent.'],
+          [<C key="i">POST /v1/intents/:id/submit</C>, 'Submits a change you signed with your passkey or wallet (limits, approvals, withdrawals).'],
+        ]}
+      />
+
+      <Anchor id="api-money" level={3}>
+        Money
+      </Anchor>
+      <Table
+        head={['Endpoint', 'What it does']}
+        rows={[
+          [<C key="a">GET /v1/wallets/:id/payments</C>, 'Payments made from a wallet, with the agent, payee, resource and transaction.'],
+          [<C key="b">GET /v1/wallets/:id/funds</C>, 'Money in and out: top-ups, test USDC, withdrawals.'],
+          [<C key="c">POST /v1/wallets/:id/topups</C>, 'Starts a card top-up (Live mode).'],
+          [<C key="d">POST /v1/wallets/:id/withdraw</C>, 'Moves USDC out of the wallet. Needs your signature.'],
+          [<C key="e">POST /v1/faucet</C>, <>Test mode only, public: test USDC into a wallet (<C>{'{ to, amount }'}</C>, up to 1000), and XLM for a G… account.</>],
+          [<C key="f">GET /v1/approvals</C>, 'Payments agents asked you to approve.'],
+          [<C key="g">POST /v1/approvals/:id/approve, /decline</C>, 'Decides one.'],
+        ]}
+      />
+
+      <Anchor id="api-agent" level={3}>
+        Agent endpoints
+      </Anchor>
+      <Table
+        head={['Endpoint', 'What it does']}
+        rows={[
+          [<C key="a">GET /v1/agent</C>, 'The calling agent, its limits, remaining budget, the network and the wallet balance.'],
+          [<C key="b">POST /v1/agent/approvals</C>, <>Asks the owner to approve a payment (<C>{'{ payTo, amount, description, resource, reason }'}</C>).</>],
+          [<C key="c">GET /v1/agent/approvals/:id</C>, 'Whether the owner has approved or declined.'],
+        ]}
+      />
+
+      <Anchor id="api-x402" level={3}>
+        x402 facilitator
+      </Anchor>
+      <P>Services that charge agents point their middleware here. Both calls take the payment the agent sent and the requirements the service gave.</P>
+      <Table
+        head={['Endpoint', 'What it does']}
+        rows={[
+          [<C key="a">POST /v1/x402/verify</C>, <>Checks a payment is valid and inside the mandate, without moving money. Body: <C>{'{ paymentPayload, paymentRequirements }'}</C>.</>],
+          [<C key="b">POST /v1/x402/settle</C>, 'Settles it on Stellar and returns the transaction. Emits payment.settled or payment.refused.'],
+        ]}
+      />
+
+      <Anchor id="api-keys" level={3}>
+        API keys and webhooks (owner, signed in)
+      </Anchor>
+      <Table
+        head={['Endpoint', 'What it does']}
+        rows={[
+          [<C key="a">GET, POST /v1/keys; POST /v1/keys/:id/revoke</C>, 'List, create (with permissions) and revoke API keys. The key is shown once.'],
+          [<C key="b">GET, POST /v1/webhooks; POST /v1/webhooks/:id/remove</C>, 'List, add and remove endpoints.'],
+          [<C key="c">POST /v1/webhooks/:id/test, /deliveries/:id/retry</C>, 'Send a test event, or retry a failed delivery.'],
+          [<C key="d">GET /v1/usage, /logs</C>, 'Usage over time, and every request made with your keys.'],
+        ]}
+      />
+      <P>
+        Webhook events: <C>payment.settled</C>, <C>payment.refused</C>, <C>approval.requested</C>, <C>approval.approved</C>,{' '}
+        <C>approval.declined</C>. Each delivery is signed in the <C>Oryne-Signature</C> header as <C>t=&lt;timestamp&gt;,v1=&lt;hex&gt;</C>,
+        where the value is an HMAC-SHA256 of <C>{'<timestamp>.<body>'}</C> with your endpoint’s secret. Failed deliveries are retried.
+      </P>
+      <Code
+        label="Verifying a delivery (Node)"
+        code={`import { createHmac, timingSafeEqual } from 'node:crypto'
+
+function verify(header, rawBody, secret) {
+  const [t, v1] = header.split(',').map((part) => part.split('=')[1])
+  const expected = createHmac('sha256', secret).update(\`\${t}.\${rawBody}\`).digest('hex')
+  return timingSafeEqual(Buffer.from(v1, 'hex'), Buffer.from(expected, 'hex'))
+}`}
+      />
+
+      <Anchor id="api-apps" level={3}>
+        Connect with Oryne (apps)
+      </Anchor>
+      <Table
+        head={['Endpoint', 'What it does']}
+        rows={[
+          [<C key="a">GET, POST /v1/apps; PUT, DELETE /v1/apps/:id</C>, 'Register and manage your apps (name, website, exact redirect addresses).'],
+          [<C key="b">POST /v1/apps/:id/verify</C>, <>Checks you control the website, by a file at <C>/.well-known/oryne-app.txt</C> or a DNS TXT record.</>],
+          [<C key="c">GET /v1/connect/apps/:id?redirect_uri=</C>, 'Public: what the consent screen shows about an app, and whether the address is registered.'],
+        ]}
+      />
+      <P>
+        See <RouterLink to="/connect" className="underline underline-offset-4">Add Oryne to your app</RouterLink> for the whole flow.
+      </P>
+
+      <Anchor id="api-services" level={3}>
+        Service directory
+      </Anchor>
+      <P>
+        <C>GET /v1/services?q=&category=&host=</C> is public: paid APIs agents can use. Services you list yourself are managed
+        with <C>GET /v1/services/mine</C>, <C>POST /v1/services</C>, <C>PATCH</C> and <C>DELETE /v1/services/:id</C>.
+      </P>
+
+      <Anchor id="api-community" level={3}>
+        Community
+      </Anchor>
+      <P>
+        The community at <Ext href="https://community.oryne.org">community.oryne.org</Ext> uses the same API. Reading is public:{' '}
+        <C>GET /v1/community/categories</C>, <C>/topics</C> and <C>/topics/:id</C>. Posting needs a session:{' '}
+        <C>POST /v1/community/topics</C>, <C>/topics/:id/replies</C> and <C>/report</C>.
+      </P>
+      <Note>
+        The reference lists what is live today. We do not yet publish a machine-readable OpenAPI file; until then the SDK sources
+        under <Ext href={`${REPO}/tree/master/packages`}>packages/</Ext> are the most precise description of every request.
+      </Note>
+    </>
+  ),
+  changelog: () => (
+    <>
+      <Anchor id="changelog" level={2} page>
+        Changelog
+      </Anchor>
+      <P>What shipped, newest first. Dates are when it reached the main branch.</P>
+      {[
+        {
+          date: 'December 2026',
+          items: [
+            ['Community', 'community.oryne.org: topics and replies for people building on Oryne. Read without an account, sign in with an Oryne account to post.'],
+            ['Docs', 'docs.oryne.org is its own site, with a page per section, an always-open OryneAI beside it, and pages for Go, Rust, Java and PHP.'],
+            ['SDKs', 'Go, Rust, Java and PHP, in beta (0.1.0-beta.1). Rust is on crates.io, Go on the module proxy, Java on Maven Central; PHP installs from its repository for now. All are checked against the same test vectors as the reference SDKs.'],
+            ['Connect with Oryne', 'Let your app’s users give it a wallet with limits they set: app registration, a consent screen, domain verification, a Connected apps page, and helpers in the TypeScript and Python SDKs.'],
+            ['Test mode', 'New wallets start with 100 free test USDC, and one press adds more. Mainnet remains an invite-only pilot.'],
+            ['Website', 'A new navigation, a partners page, a film of one payment, and per-page titles.'],
+          ],
+        },
+        {
+          date: 'November 2026',
+          items: [
+            ['Python SDK', '`oryne` on PyPI, with FastAPI and Flask paywalls.'],
+            ['Framework integrations', 'Oryne’s tools for the Vercel AI SDK, OpenAI Agents, LangChain and CrewAI.'],
+            ['OryneAI', 'An assistant on the website that answers questions about Oryne.'],
+            ['Hosting', 'The API runs on our own server with automatic deploys; testnet-apiv1.oryne.org and apiv1.oryne.org.'],
+            ['Contract', 'Hardening: approvals only when the policy refuses a payment, and owner actions enforced on-chain. Refusals are named again on protocol 30.'],
+            ['Agent payment guard', 'The agent checks a 402 before signing it.'],
+            ['Monitoring', 'An uptime monitor every ten minutes from outside the server, a nightly end-to-end run on testnet, and the running commit on the status page.'],
+            ['Job hunt', 'A working sample of Oryne on testnet.'],
+          ],
+        },
+        {
+          date: 'Earlier',
+          items: [
+            ['Foundations', 'The agent-wallet contract on Stellar (budget, per-payment cap, payees, expiry), the API, the dashboard, `@oryne/agent`, `@oryne/merchant`, `@oryne/core` and `@oryne/mcp`.'],
+          ],
+        },
+      ].map((release) => (
+        <div key={release.date} className="mt-12 max-w-3xl">
+          <h2 className="border-b border-taupe/50 pb-3 text-sm uppercase tracking-[0.16em] text-muted">{release.date}</h2>
+          <ul className="divide-y divide-taupe/40">
+            {release.items.map(([title, text]) => (
+              <li key={title} className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[11rem_1fr]">
+                <span className="font-medium">{title}</span>
+                <span className="leading-relaxed text-muted">{text.replace(/`/g, '')}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <Note>
+        Every change is in the <Ext href={`${REPO}/commits/master`}>commit history</Ext>, and releases of each package are on npm,
+        PyPI, crates.io, Maven Central and the Go module proxy.
+      </Note>
+    </>
+  ),
+  examples: () => (
+    <>
+      <Anchor id="examples" level={2} page>
+        Examples and templates
+      </Anchor>
+      <P>
+        Four working projects you can copy. Each one runs on testnet with free test USDC. Copy one into a new folder with{' '}
+        <C>degit</C>, then follow its README.
+      </P>
+
+      <Anchor id="examples-research" level={3}>
+        Research agent
+      </Anchor>
+      <P>An AI agent with its own wallet. DeepSeek does the thinking; it buys answers from paid APIs inside the limits you set. The best place to start.</P>
+      <Code code={'npx degit m2moryne/Oryne/examples/research-agent my-agent\ncd my-agent && npm install\nnpm start "Research agent payments on Stellar"'} />
+
+      <Anchor id="examples-frameworks" level={3}>
+        The same agent in five frameworks
+      </Anchor>
+      <P>
+        The Vercel AI SDK and OpenAI Agents in TypeScript; LangChain, CrewAI and OpenAI Agents in Python. Each gets Oryne’s four
+        tools (<C>fetch_paid</C>, <C>wallet_status</C>, <C>request_approval</C>, <C>find_service</C>) from the integration in{' '}
+        <C>@oryne/agent</C> or <C>oryne</C>.
+      </P>
+      <Code code={'npx degit m2moryne/Oryne/examples/frameworks my-frameworks\ncd my-frameworks/typescript && npm install\nnpm run ai-sdk -- "What is x402?"'} />
+
+      <Anchor id="examples-connect" level={3}>
+        An app with “Connect with Oryne”
+      </Anchor>
+      <P>
+        A small Node app with a connect button. A visitor approves limits on Oryne’s consent screen and the app can then pay from
+        their wallet, without ever seeing their money or keys. See <RouterLink to="/connect" className="underline underline-offset-4">Add Oryne to your app</RouterLink>.
+      </P>
+      <Code code={'npx degit m2moryne/Oryne/examples/connect-app my-app\ncd my-app && npm install\nORYNE_CLIENT_ID=app_… npm start'} />
+
+      <Anchor id="examples-merchant" level={3}>
+        A paid API (merchant)
+      </Anchor>
+      <P>The demo merchant behind <C>demo.oryne.org</C>: a server that answers 402 and gets paid in USDC. Start from it to charge agents for your own API.</P>
+      <Code code={'npx degit m2moryne/Oryne/examples/demo-merchant my-merchant\ncd my-merchant && npm install && npm start'} />
+
+      <Anchor id="examples-snippets" level={3}>
+        One-screen starters, by language
+      </Anchor>
+      <P>The shortest working version of paying and charging, in each language, is on its page:</P>
+      <Table
+        head={['Language', 'Starter']}
+        rows={[
+          ['TypeScript', <RouterLink key="a" to="/agent" className="underline underline-offset-4">@oryne/agent</RouterLink>],
+          ['Python', <RouterLink key="b" to="/python" className="underline underline-offset-4">oryne (Python)</RouterLink>],
+          ['Go', <RouterLink key="c" to="/go" className="underline underline-offset-4">Go</RouterLink>],
+          ['Rust', <RouterLink key="d" to="/rust" className="underline underline-offset-4">Rust</RouterLink>],
+          ['Java', <RouterLink key="e" to="/java" className="underline underline-offset-4">Java</RouterLink>],
+          ['PHP', <RouterLink key="f" to="/php" className="underline underline-offset-4">PHP</RouterLink>],
+        ]}
+      />
+      <Note>
+        Built something worth sharing? Post it in <Ext href="https://community.oryne.org/c/show">Show and tell</Ext>. We would like to
+        add good ones here.
+      </Note>
+    </>
+  ),
+  support: () => (
+    <>
+      <Anchor id="support" level={2} page>
+        Support and security
+      </Anchor>
+      <P>Where to go depends on what you need.</P>
+      <Table
+        head={['I want to…', 'Go here']}
+        rows={[
+          ['Ask how to do something, or show what I built', <Ext key="a" href="https://community.oryne.org">The community</Ext>],
+          [<>Report a bug in an SDK or the docs</>, <Ext key="b" href={`${REPO}/issues`}>GitHub issues</Ext>],
+          ['Ask about my account, a wallet or a payment', <Ext key="c" href="mailto:info@oryne.org">info@oryne.org</Ext>],
+          ['Talk about a partnership', <a key="d" href="https://pay.oryne.org/partners" className="underline underline-offset-4">Partners</a>],
+          ['Report a security problem', <a key="e" href="https://pay.oryne.org/security/disclosure" className="underline underline-offset-4">Security disclosure</a>],
+          ['See whether the API is up', <a key="f" href="https://pay.oryne.org/status" className="underline underline-offset-4">Status</a>],
+        ]}
+      />
+
+      <Anchor id="support-help" level={3}>
+        Before you ask
+      </Anchor>
+      <P>
+        Check <RouterLink to="/troubleshooting" className="underline underline-offset-4">Troubleshooting</RouterLink> and{' '}
+        <RouterLink to="/refusals" className="underline underline-offset-4">Refusal reasons</RouterLink>. If a payment was refused, the reason names the
+        rule that stopped it. When you do ask, include the network (testnet or mainnet), the package and its version, what you
+        tried and the error. Never paste secret keys or seed phrases.
+      </P>
+
+      <Anchor id="support-security" level={3}>
+        Security problems
+      </Anchor>
+      <P>
+        If you found a vulnerability in Oryne, do not post it publicly. Report it privately through <Ext href={`${REPO}/security/advisories/new`}>GitHub’s private vulnerability reporting</Ext>.
+        The <a href="https://pay.oryne.org/security/disclosure" className="underline underline-offset-4">disclosure page</a> says what we promise and what we ask.
+      </P>
+    </>
+  ),
 }
 
 /* ------------------------------------------------------------------ */
@@ -1411,11 +1765,11 @@ function PageNav({ index }: { index: number }) {
         <span />
       )}
       {next ? (
-        <Button to={pathOf(next.id)} variant="accent" icon={ArrowRight} className="w-full sm:w-auto">
+        <Button to={pathOf(next.id)} variant="accent" className="w-full sm:w-auto">
           Next: {next.label}
         </Button>
       ) : (
-        <Button href={`${PAY_URL}/app/developers`} variant="accent" icon={ArrowRight} className="w-full sm:w-auto">
+        <Button href={`${PAY_URL}/app/developers`} variant="accent" className="w-full sm:w-auto">
           Open the developer console
         </Button>
       )}
