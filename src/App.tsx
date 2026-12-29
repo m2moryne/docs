@@ -4,6 +4,14 @@ import { OryneAI } from './components/OryneAI'
 import { ScrollManager } from './components/ScrollManager'
 import Docs from './pages/Docs'
 
+const docsStarters = [
+  'How do I install the Python package?',
+  'Show me a mandate example',
+  'How do I charge agents for my API?',
+  'What happens when a payment is refused?',
+  'Which languages are supported?',
+]
+
 export default function App() {
   return (
     <>
@@ -15,7 +23,7 @@ export default function App() {
         Skip to content
       </a>
       <Header />
-      <main id="main" tabIndex={-1} className="outline-none">
+      <main id="main" tabIndex={-1} className="outline-none xl:pr-[24rem]">
         <Routes>
           <Route path="/" element={<Docs />} />
           {/* Old links from pay.oryne.org/docs/... land on the same page here. */}
@@ -24,7 +32,7 @@ export default function App() {
           <Route path="/:page" element={<Docs />} />
         </Routes>
       </main>
-      <OryneAI />
+      <OryneAI docked starters={docsStarters} />
     </>
   )
 }

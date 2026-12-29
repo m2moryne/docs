@@ -18,7 +18,7 @@ const STORAGE_KEY = 'oryne.ai.chat'
 /** The API takes up to 16 turns; older ones are dropped from what's sent, not from the screen. */
 const SENT_TURNS = 15
 
-const starters = [
+const defaultStarters = [
   'What is Oryne, in simple terms?',
   'How do the spending limits actually work?',
   'How do I give Claude a wallet?',
@@ -35,8 +35,28 @@ function loadChat(): Message[] {
   }
 }
 
-export function OryneAI() {
+/** True while the viewport is at least this wide. */
+function useMedia(query: string) {
+  const [matches, setMatches] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches)
+  useEffect(() => {
+    const list = window.matchMedia(query)
+    const update = () => setMatches(list.matches)
+    update()
+    list.addEventListener('change', update)
+    return () => list.removeEventListener('change', update)
+  }, [query])
+  return matches
+}
+
+/**
+ * `docked`: on wide screens the panel is always open as a column on the right edge, under the header,
+ * so a question is one click away. On narrow screens it is the floating button and slide-in panel.
+ */
+export function OryneAI({ docked = false, starters = defaultStarters }: { docked?: boolean; starters?: string[] }) {
   const [open, setOpen] = useState(false)
+  const wide = useMedia('(min-width: 1280px)')
+  const pinned = docked && wide
+  const shown = pinned || open
   const [messages, setMessages] = useState<Message[]>(loadChat)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
@@ -57,7 +77,7 @@ export function OryneAI() {
   useEffect(() => {
     const element = scroller.current
     if (element) element.scrollTop = element.scrollHeight
-  }, [messages, open])
+  }, [messages, shown])
 
   /** Closes the panel and puts focus back on the button, once it's showing again. */
   const close = () => {
@@ -66,14 +86,14 @@ export function OryneAI() {
   }
 
   useEffect(() => {
-    if (!open) return
+    if (!open || pinned) return
     input.current?.focus({ preventScroll: true })
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') close()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open])
+  }, [open, pinned])
 
   // A streaming answer stops if the visitor leaves the page.
   useEffect(() => () => abort.current?.abort(), [])
@@ -131,29 +151,34 @@ export function OryneAI() {
         ref={button}
         type="button"
         onClick={() => setOpen(true)}
-        aria-expanded={open}
+        aria-expanded={shown}
         aria-controls="oryne-ai"
         aria-label="Ask OryneAI about Oryne"
         className={cn(
           'fixed bottom-5 right-5 z-50 flex h-12 items-center gap-2 rounded-full bg-charcoal pl-4 pr-5 text-sm font-medium text-cream shadow-[0_12px_40px_-10px_rgba(10,16,26,0.55)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-charcoal md:bottom-6 md:right-6',
-          open && 'hidden',
+          shown && 'hidden',
         )}
       >
         <Icon icon={BotMessageSquare} size={19} />
         Ask OryneAI
       </button>
 
-      {open && (
+      {open && !pinned && (
         // The page behind blurs a little; clicking it closes the panel.
         <div aria-hidden onClick={close} className="oryne-ai-backdrop fixed inset-0 z-[65] bg-charcoal/10 backdrop-blur-[3px]" />
       )}
 
-      {open && (
+      {shown && (
         <section
           id="oryne-ai"
           role="dialog"
           aria-label="OryneAI"
-          className="oryne-ai-panel tone-white fixed inset-y-0 right-0 z-[70] flex w-full flex-col overflow-hidden border-taupe/60 shadow-[-24px_0_80px_-24px_rgba(10,16,26,0.35)] sm:w-[440px] sm:border-l"
+          className={cn(
+            'tone-white fixed right-0 flex flex-col overflow-hidden border-taupe/60',
+            pinned
+              ? 'bottom-0 top-(--nav-h) z-30 w-[24rem] border-l'
+              : 'oryne-ai-panel inset-y-0 z-[70] w-full shadow-[-24px_0_80px_-24px_rgba(10,16,26,0.35)] sm:w-[440px] sm:border-l',
+          )}
         >
           <header className="flex items-center gap-3 border-b border-line px-5 py-4 sm:py-5">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-charcoal text-cream">
@@ -174,21 +199,21 @@ export function OryneAI() {
                 <Icon icon={RotateCcw} size={16} />
               </button>
             )}
-            <button
+            {!pinned && <button
               type="button"
               onClick={close}
               aria-label="Close OryneAI"
               className="flex size-8 items-center justify-center rounded-full text-muted hover:bg-charcoal/[0.06] hover:text-charcoal"
             >
               <Icon icon={X} size={18} />
-            </button>
+            </button>}
           </header>
 
           <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-5 py-5" aria-live="polite">
             {messages.length === 0 ? (
               <div>
                 <p className="text-sm leading-relaxed">
-                  Hi, I’m OryneAI. I can explain what Oryne is building: wallets for AI agents, with spending limits
+                  Hi, I’m OryneAI. Ask me about these docs, or about Oryne: wallets for AI agents, with spending limits
                   enforced on Stellar. What would you like to know?
                 </p>
                 <div className="mt-5 flex flex-col items-start gap-2">
