@@ -1661,8 +1661,8 @@ function verify(header, rawBody, secret) {
         Security problems
       </Anchor>
       <P>
-        If you found a vulnerability in Oryne, do not post it publicly. Report it privately through <Ext href={`${REPO}/security/advisories/new`}>GitHub’s private vulnerability reporting</Ext>.
-        The <a href="https://pay.oryne.org/security/disclosure" className="underline underline-offset-4">disclosure page</a> says what we promise and what we ask.
+        If you found a vulnerability in Oryne, do not post it publicly. Report it privately through <Ext href={`${REPO}/security/advisories/new`}>GitHub’s private vulnerability reporting</Ext>,
+        or email <Ext href="mailto:info@oryne.org?subject=Security%20report">info@oryne.org</Ext> with “Security report” in the subject. The <a href="https://pay.oryne.org/security/disclosure" className="underline underline-offset-4">disclosure page</a> says what we promise and what we ask.
       </P>
     </>
   ),
