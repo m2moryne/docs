@@ -1023,10 +1023,6 @@ if !result.paid {
         Java 17 or later, no runtime dependencies: it uses the JDK's own HTTP client and cryptography. Works from Kotlin
         too.
       </P>
-      <Note tone="warn">
-        The Maven Central release (<C>io.github.orgoryne:oryne:0.1.0-beta.1</C>) is being published. Until it is
-        listed, build it from source: clone the repository, then run <C>mvn install</C> in <C>packages/java</C>.
-      </Note>
       <Code
         label="pom.xml"
         code={`<dependency>
