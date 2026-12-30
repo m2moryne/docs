@@ -1160,13 +1160,13 @@ $result = $paywall->handle('0.05', $request->fullUrl(), $request->header('X-PAYM
           </Anchor>
           <P>
             The rules an agent pays under. The owner sets them on the dashboard; they live in the wallet contract, and
-            only the owner's passkey can change them.
+            only the owner can change them.
           </P>
           <Table
             head={['Rule', 'Meaning']}
             rows={[
               ['Per payment', 'The most one payment can be.'],
-              ['Budget and period', 'The most the agent can spend in a rolling period, e.g. 20 USDC every 30 days. Spending so far stays counted when limits change.'],
+              ['Budget and period', 'The most the agent can spend in any period of this length, e.g. 20 USDC in any 30 days. Spending so far stays counted when limits change.'],
               ['Payees', 'Addresses the agent may pay. Empty means any.'],
               ['Expiry', 'After this time the agent can\'t pay at all. Optional.'],
               ['Paused', 'The owner can freeze an agent at any time, and resume it.'],
@@ -1175,6 +1175,48 @@ $result = $paywall->handle('0.05', $request->fullUrl(), $request->header('X-PAYM
           <P>
             One payment outside the mandate can be allowed with an approval: the agent asks, the owner approves on the
             dashboard, and the contract lets that payee and amount through once.
+          </P>
+          <P>
+            The period is rolling: at every moment it is the time leading up to that moment, so there is no reset to wait
+            for or to spend around. The contract adds payments up in thirtieths of the period (days, for 30 days) and
+            counts each one until its whole slice is a period old. A payment can therefore count for up to one
+            thirtieth longer, never shorter.
+          </P>
+
+          <Anchor id="wallet-cap" level={3}>
+            One limit for all agents
+          </Anchor>
+          <P>
+            Each agent has its own budget, so ten agents can spend ten budgets. On the dashboard&rsquo;s Wallet page the owner
+            can also cap what all agents together may send in a period. Removing an agent and adding another doesn&rsquo;t
+            reset it. Payments the owner approves count toward it, but may go over it. It counts from the moment it is set.
+          </P>
+
+          <Anchor id="recovery" level={3}>
+            If the owner loses their passkey
+          </Anchor>
+          <P>
+            Oryne can&rsquo;t open anyone&rsquo;s wallet, so a way back in has to be set up before it is needed, on the Wallet page
+            (Settings, in the developer console):
+          </P>
+          <Table
+            head={['Way back in', 'What it can do', 'How long it takes']}
+            rows={[
+              ['Backup passkey', 'Everything the first passkey can. Keep it on another device or a security key.', 'Works at once.'],
+              ['Recovery address', 'Another Stellar account. It can start and complete a change of owner, and nothing else: it can’t spend or change agents.', '7 days, in which the owner can cancel. It must be completed within 30 days after that.'],
+            ]}
+          />
+          <P>
+            Oryne emails the owner when a recovery starts, if the account has an email, and shows it on the dashboard. An
+            owner who doesn&rsquo;t react within 7 days loses the wallet to whoever controls the recovery address, so choose
+            it with care. After a change of owner the old passkeys and the recovery address no longer work; agents and their
+            limits stay.
+          </P>
+          <P>
+            A wallet&rsquo;s contract can&rsquo;t be changed once it is created. Wallets created before 30 December 2026, and
+            wallets on Live mode until the new contract is released there, have no wallet-wide limit and no recovery, and
+            their budgets run in fixed periods that start with the first payment. They keep working as they are;{' '}
+            <C>contractVersion</C> in <C>GET /v1/wallets/:id</C> is 1 for them and 2 for newer ones.
           </P>
     </>
   ),
@@ -1191,7 +1233,8 @@ $result = $paywall->handle('0.05', $request->fullUrl(), $request->header('X-PAYM
             head={['Reason', 'Meaning', 'What to do']}
             rows={[
               [<C>OverPerTxLimit</C>, 'The price is above the most per payment.', 'Request an approval, or raise the limit.'],
-              [<C>OverBudget</C>, 'Not enough budget left this period.', 'Wait for the period to roll over, request an approval, or raise the budget.'],
+              [<C>OverBudget</C>, 'Not enough budget left for the period leading up to now.', 'Wait until older payments are a period old, request an approval, or raise the budget.'],
+              [<C>OverWalletCap</C>, 'All the wallet’s agents together have reached the owner’s limit.', 'Wait, request an approval, or ask the owner to raise the limit for all agents.'],
               [<C>PayeeNotAllowed</C>, 'This service isn\'t on the agent\'s payee list.', 'Request an approval, or add the payee.'],
               [<C>AgentPaused</C>, 'The owner paused this agent.', 'Ask the owner to resume it.'],
               [<C>AgentExpired</C>, 'The mandate\'s expiry has passed.', 'The owner sets a new expiry.'],
@@ -1396,13 +1439,19 @@ $result = $paywall->handle('0.05', $request->fullUrl(), $request->header('X-PAYM
         rows={[
           [<C key="a">GET /v1/me</C>, 'Who you are, your wallet and your agents.'],
           [<C key="b">POST /v1/wallets</C>, 'Creates a wallet contract. On Test mode it starts with 100 test USDC.'],
-          [<C key="c">GET /v1/wallets/:id</C>, 'A wallet: balance, agents, mandates.'],
+          [<C key="c">GET /v1/wallets/:id</C>, 'A wallet: balance, agents, mandates, the limit for all agents (cap) and recovery.'],
           [<C key="d">POST /v1/wallets/:id/agents</C>, 'Adds an agent with a mandate: per-payment cap, budget, payees, expiry.'],
           [<C key="e">PATCH /v1/wallets/:id/agents/:key</C>, 'Changes an agent’s limits.'],
           [<C key="f">POST /v1/wallets/:id/agents/:key/pause</C>, 'Pauses or resumes an agent.'],
           [<C key="g">POST /v1/wallets/:id/agents/:key/replace</C>, 'Gives an agent a new key.'],
           [<C key="h">DELETE /v1/wallets/:id/agents/:key</C>, 'Removes an agent.'],
-          [<C key="i">POST /v1/intents/:id/submit</C>, 'Submits a change you signed with your passkey or wallet (limits, approvals, withdrawals).'],
+          [<C key="j">PUT, DELETE /v1/wallets/:id/cap</C>, <>Sets or removes the limit for all agents together: <C>{'{ amount, windowDays }'}</C>.</>],
+          [<C key="k">PUT, DELETE /v1/wallets/:id/backup-passkey</C>, 'Adds, replaces or removes the backup passkey.'],
+          [<C key="l">PUT, DELETE /v1/wallets/:id/recovery-address</C>, <>Sets or removes the recovery address: <C>{'{ address }'}</C>.</>],
+          [<C key="m">POST /v1/wallets/:id/recovery/cancel</C>, 'The owner stops a change of owner.'],
+          [<C key="n">POST /v1/wallets/:id/recovery/start, /complete</C>, 'A change of owner. The recovery account signs both.'],
+          [<C key="o">GET /v1/recoveries</C>, 'Wallets your account is the recovery address of.'],
+          [<C key="i">POST /v1/intents/:id/submit</C>, 'Submits a change you signed with your passkey or wallet (limits, approvals, withdrawals, recovery).'],
         ]}
       />
 
@@ -1521,6 +1570,7 @@ function verify(header, rawBody, secret) {
         {
           date: 'December 2026',
           items: [
+            ['Wallet contract, version 2', 'A backup passkey, a recovery address with a 7-day delay, budgets that truly roll, and one limit for all agents together. For new wallets on Test mode; a deployed wallet can’t be changed, so earlier ones keep working as they were.'],
             ['Community', 'community.oryne.org: topics and replies for people building on Oryne. Read without an account, sign in with an Oryne account to post.'],
             ['Docs', 'docs.oryne.org is its own site, with a page per section, an always-open OryneAI beside it, and pages for Go, Rust, Java and PHP.'],
             ['SDKs', 'Go, Rust, Java and PHP, in beta (0.1.0-beta.1). Rust is on crates.io, Go on the module proxy, Java on Maven Central; PHP installs from its repository for now. All are checked against the same test vectors as the reference SDKs.'],
