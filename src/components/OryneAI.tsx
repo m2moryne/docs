@@ -1,7 +1,9 @@
-import { ArrowUp, BotMessageSquare, RotateCcw, X } from 'lucide-react'
+import { ArrowUp, RotateCcw, X } from 'lucide-react'
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Answer } from './Answer'
 import { cn } from '../lib/cn'
+import face from '../assets/oryne-ai-icon.webp'
+import portrait from '../assets/oryne-ai.webp'
 import { ApiError, askOryneAI, type AssistantTurn } from '../lib/assistant'
 import { Icon } from './Icon'
 
@@ -155,11 +157,11 @@ export function OryneAI({ docked = false, starters = defaultStarters }: { docked
         aria-controls="oryne-ai"
         aria-label="Ask OryneAI about Oryne"
         className={cn(
-          'fixed bottom-5 right-5 z-50 flex h-12 items-center gap-2 rounded-full bg-charcoal pl-4 pr-5 text-sm font-medium text-cream shadow-[0_12px_40px_-10px_rgba(10,16,26,0.55)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-charcoal md:bottom-6 md:right-6',
+          'fixed bottom-5 right-5 z-50 flex h-12 items-center gap-2 rounded-full bg-charcoal pl-3.5 pr-5 text-sm font-medium text-cream shadow-[0_12px_40px_-10px_rgba(10,16,26,0.55)] transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-charcoal md:bottom-6 md:right-6',
           shown && 'hidden',
         )}
       >
-        <Icon icon={BotMessageSquare} size={19} />
+        <img src={face} alt="" width={28} height={28} className="size-7" />
         Ask OryneAI
       </button>
 
@@ -181,9 +183,7 @@ export function OryneAI({ docked = false, starters = defaultStarters }: { docked
           )}
         >
           <header className="flex items-center gap-3 border-b border-line px-5 py-4 sm:py-5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-charcoal text-cream">
-              <Icon icon={BotMessageSquare} size={16} />
-            </span>
+            <img src={face} alt="" width={36} height={36} className="size-9 shrink-0" />
             <div className="min-w-0 flex-1">
               <h2 className="text-sm font-medium">OryneAI</h2>
               <p className="text-xs text-muted">Ask anything about Oryne</p>
@@ -212,6 +212,7 @@ export function OryneAI({ docked = false, starters = defaultStarters }: { docked
           <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto px-5 py-5" aria-live="polite">
             {messages.length === 0 ? (
               <div>
+                <img src={portrait} alt="" width={520} height={513} className="mx-auto mb-5 h-auto w-44" />
                 <p className="text-sm leading-relaxed">
                   Hi, I’m OryneAI. Ask me about these docs, or about Oryne: wallets for AI agents, with spending limits
                   enforced on Stellar. What would you like to know?
